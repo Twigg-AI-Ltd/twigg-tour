@@ -1,0 +1,21 @@
+{
+  "name": "twigg-tour",
+  "private": true,
+  "type": "module",
+  "description": "A hands-on tour of the Twigg API: what it does, how it works, and how to check it.",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "setup": "twigg config apply -c twigg.config.yaml --scope tour",
+    "plan": "twigg config plan -c twigg.config.yaml --scope tour",
+    "inspect": "node inspect.mjs",
+    "cleanup": "node cleanup.mjs"
+  },
+  "dependencies": {
+    "@twigg/sdk": "^0.5.0"
+  },
+  "devDependencies": {
+    "@twigg/cli": "^0.5.0"
+  }
+}

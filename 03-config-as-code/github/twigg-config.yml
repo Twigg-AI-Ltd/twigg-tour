@@ -1,0 +1,47 @@
+# Copy to .github/workflows/ to run it. Plans on pull requests (posted as a comment), applies on
+# merge to main, and fails a nightly check if what is live has drifted from the repo.
+name: Twigg configuration
+on:
+  pull_request:
+    paths: [twigg.config.yaml, prompts/**, tools/**]
+  push:
+    branches: [main]
+    paths: [twigg.config.yaml, prompts/**, tools/**]
+  schedule:
+    - cron: "0 6 * * *"
+
+# One run at a time, so two merges cannot apply over each other.
+concurrency: twigg-config
+
+jobs:
+  twigg:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      TWIGG_API_KEY: ${{ secrets.TWIGG_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+
+      - name: Plan
+        if: github.event_name == 'pull_request'
+        run: |
+          npx twigg config plan -c twigg.config.yaml --scope tour > plan.txt
+          cat plan.txt
+          { echo '### Twigg configuration plan'; echo '```'; cat plan.txt; echo '```'; } > comment.md
+          gh pr comment ${{ github.event.pull_request.number }} --body-file comment.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Apply
+        if: github.event_name == 'push'
+        run: npx twigg config apply -c twigg.config.yaml --scope tour --yes --report apply.json
+
+      - name: Drift check
+        if: github.event_name == 'schedule'
+        run: npx twigg config plan -c twigg.config.yaml --scope tour --detailed-exitcode

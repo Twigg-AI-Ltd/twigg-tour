@@ -1,0 +1,9 @@
+{
+  "name": "list_files",
+  "description": "List the files in the code under review, with their sizes in bytes.",
+  "input_schema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+  }
+}

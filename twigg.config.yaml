@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://twigg.ai/schemas/config.v1.json
+#
+# Everything the tour configures, in one reviewed file. `npm run setup` applies it.
+# Only the `tour` subtree is managed: the organisation's own defaults (`global`) are left out of
+# this file, so the CLI never touches them. Part 3 walks through this file and the CLI in detail.
+version: 1
+namespaces:
+  # Applies to every chat under tour/. Children append to it.
+  tour:
+    instructions:
+      mode: append
+      body: { $file: prompts/tour.md }
+
+  # Part 1, step 2. Caps history at 200k tokens, a realistic production setting, rather than the
+  # model's full window (about 930k on gpt-6-luna), so compaction shows up within ten turns.
+  tour/compaction:
+    budgets:
+      default: { version: 3, headroom: 0.1, max_history_tokens: 200000, history_mode: summarize }
+
+  # Part 2, step 1. Instructions shared by every agent in every swarm run, and the two tools
+  # every agent gets. The tools are definitions only: Twigg never runs a tool, the script does.
+  tour/swarm:
+    instructions:
+      mode: append
+      body: { $file: prompts/swarm.md }
+    tools:
+      mode: append
+      definitions:
+        - $file: tools/list_files.json
+        - $file: tools/read_file.json

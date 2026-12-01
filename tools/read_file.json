@@ -1,0 +1,12 @@
+{
+  "name": "read_file",
+  "description": "Read one file from the code under review. Lines are numbered.",
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "path": { "type": "string", "description": "A path exactly as list_files returned it." }
+    },
+    "required": ["path"],
+    "additionalProperties": false
+  }
+}
