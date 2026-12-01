@@ -24,23 +24,39 @@ const flag = (name) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
+// ---- live log: one line per thing an agent does, prefixed with elapsed time and the agent ----
+const t0 = Date.now();
+const COLOUR = { orchestrator: 35, security: 31, performance: 33, api: 36 };
+function log(role, message) {
+  const t = `+${((Date.now() - t0) / 1000).toFixed(1)}s`.padStart(7);
+  console.log(`${fmt.dim(t)}  \x1b[${COLOUR[role]}m${role.padEnd(12)}\x1b[0m ${message}`);
+}
+const firstLine = (text, max = 90) => {
+  const line = (text ?? "").trim().split("\n")[0];
+  return line.length > max ? `${line.slice(0, max)}…` : line;
+};
+
 // ---- the two tools every agent has. Their definitions are published to tour/swarm by the CLI;
 // these are only the handlers. Twigg never runs a tool.
-const handlers = {
-  list_files: async () => {
-    const names = await readdir(SAMPLE);
-    const rows = await Promise.all(names.map(async (n) => `${n} (${(await stat(join(SAMPLE, n))).size} bytes)`));
-    return rows.join("\n");
-  },
-  read_file: async ({ path }) => {
-    if (path.includes("/") || path.includes("..")) throw new Error("paths are bare file names");
-    const text = await readFile(join(SAMPLE, path), "utf8");
-    return text
-      .split("\n")
-      .map((line, i) => `${String(i + 1).padStart(3)}  ${line}`)
-      .join("\n");
-  },
-};
+function handlersFor(role) {
+  return {
+    list_files: async () => {
+      log(role, "list_files");
+      const names = await readdir(SAMPLE);
+      const rows = await Promise.all(names.map(async (n) => `${n} (${(await stat(join(SAMPLE, n))).size} bytes)`));
+      return rows.join("\n");
+    },
+    read_file: async ({ path }) => {
+      log(role, `read_file ${path}`);
+      if (path.includes("/") || path.includes("..")) throw new Error("paths are bare file names");
+      const text = await readFile(join(SAMPLE, path), "utf8");
+      return text
+        .split("\n")
+        .map((line, i) => `${String(i + 1).padStart(3)}  ${line}`)
+        .join("\n");
+    },
+  };
+}
 
 const rolePrompt = (role) => readFile(join(HERE, "../../prompts/roles", `${role}.md`), "utf8");
 
@@ -55,14 +71,25 @@ async function agent(run, role) {
   });
 }
 
-const keySafe = (s) => s.replace(/[^A-Za-z0-9._~-]/g, "-");
-
-function describe(role, outcome) {
-  const recovered = outcome.turns.filter((t) => t.recovered).length;
-  const ran = outcome.turns.length - recovered;
-  const how = recovered ? `${ran} ran, ${recovered} recovered from Twigg without re-running` : `${ran} turns`;
-  return `${role.padEnd(12)} ${how}`;
+// Run one agent's tool loop, logging each model turn as it finishes.
+async function work(role, chat, prompt, options) {
+  const runner = chat.runTools(prompt, { ...options, handlers: handlersFor(role) });
+  for await (const event of runner) {
+    if (event.type !== "turn") continue;
+    const n = event.iteration + 1;
+    // Stream events fire before the runner acts on the turn, so this prints ahead of its tool calls.
+    event.stream.on("event", (e) => {
+      if (e.event === "recovered") log(role, fmt.dim(`turn ${n} recovered from Twigg, not re-run`));
+      if (e.event !== "done") return;
+      const u = e.data.usage ?? {};
+      const tokens = (u.input_tokens ?? 0) + (u.cache_read_tokens ?? 0) + (u.cache_write_tokens ?? 0);
+      log(role, fmt.dim(`turn ${n} done: ${tokens} tokens in, ${u.output_tokens ?? 0} out, ${money(e.data.cost)}`));
+    });
+  }
+  return runner.final();
 }
+
+const keySafe = (s) => s.replace(/[^A-Za-z0-9._~-]/g, "-");
 
 async function review(run, crashAfter) {
   let finished = 0;
@@ -80,14 +107,14 @@ async function review(run, crashAfter) {
       additionalProperties: false,
     },
     run: async ({ role, task }, { call }) => {
-      console.log(fmt.dim(`  → ${role}: ${task.slice(0, 90)}`));
+      log("orchestrator", `delegate → ${role}: ${firstLine(task, 70)}`);
       const reviewer = await agent(run, role);
       // The key is derived from the orchestrator's call id, so a restart that reaches this same
       // call recovers the reviewer's finished turns instead of running (and paying for) them again.
-      const outcome = await reviewer
-        .runTools(task, { handlers, idempotencyKey: keySafe(`${run}-${role}-${call.id}`) })
-        .final();
-      console.log(`  ✓ ${describe(role, outcome)}`);
+      const outcome = await work(role, reviewer, task, {
+        idempotencyKey: keySafe(`${run}-${role}-${call.id}`),
+      });
+      log(role, `reported back: ${firstLine(outcome.result.text)}`);
       if (++finished === crashAfter) {
         console.log(fmt.bold(`\n  --crash-after ${crashAfter}: exiting now. Resume with:`));
         console.log(`  node 02-agents/01-swarm/swarm.mjs --run ${run}\n`);
@@ -98,14 +125,11 @@ async function review(run, crashAfter) {
   });
 
   const lead = await agent(run, "orchestrator");
-  const outcome = await lead
-    .runTools("Review the orders service. Start by delegating.", {
-      tools: [delegate],
-      handlers,
-      idempotencyKey: keySafe(`${run}-orchestrator`),
-    })
-    .final();
-  console.log(`  ✓ ${describe("orchestrator", outcome)}`);
+  log("orchestrator", "starting the review");
+  const outcome = await work("orchestrator", lead, "Review the orders service. Start by delegating.", {
+    tools: [delegate],
+    idempotencyKey: keySafe(`${run}-orchestrator`),
+  });
   return outcome.result.text;
 }
 
@@ -119,12 +143,6 @@ async function report(run) {
     console.log(`  ${chat.namespace.padEnd(40)} ${money(u.cost)}${pending}`);
   }
   console.log(`  ${"total".padEnd(40)} ${money(total)}`);
-  console.log(
-    fmt.dim(
-      `\n  The same, organisation-wide and over time (lags a few minutes):\n` +
-        `  GET /api/v1/usage?namespace=${ns("swarm", run)}&group_by=namespace&range=24h`,
-    ),
-  );
 }
 
 // ---- main ----
@@ -141,5 +159,4 @@ if (flag("--report")) {
   heading("final review");
   console.log(text.trim());
   await report(run);
-  console.log(fmt.dim(`\n  Run it again with --run ${run}: every turn is recovered, nothing is re-run.`));
 }

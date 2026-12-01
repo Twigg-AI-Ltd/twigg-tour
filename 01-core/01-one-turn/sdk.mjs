@@ -1,18 +1,21 @@
 // The same two turns as curl.sh, through @twigg/sdk.
-import { clip, heading, ns, turnLine, twigg } from "../../lib/tour.mjs";
+import { heading, ns, received, sent, turnLine, twigg } from "../../lib/tour.mjs";
 
 const chat = await twigg.chats.open({ namespace: ns("core"), title: "sdk demo" });
 console.log(`chat ${chat.id}`);
 
+async function turn(prompt) {
+  sent(prompt);
+  const reply = await chat.send(prompt);
+  received(reply.text);
+  console.log(turnLine(reply));
+  return reply;
+}
+
 heading("first turn");
-const first = await chat.send("My favourite number is 42. Say ok.");
-console.log(clip(first.text));
-console.log(turnLine(first));
+await turn("My favourite number is 42. Reply with just: ok");
 
-heading("second turn (only the new prompt is sent)");
-const second = await chat.send("What is my favourite number?");
-console.log(clip(second.text));
-console.log(turnLine(second));
+heading("second turn");
+const second = await turn("What is my favourite number?");
 
-heading("what the model was given for the second turn");
-console.log(`npm run inspect -- ${second.runId}`);
+console.log(`\nYou can inspect the second turn using: npm run inspect -- ${second.runId}`);

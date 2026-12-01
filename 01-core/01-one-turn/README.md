@@ -1,26 +1,15 @@
 # 1.1 One turn
 
 ```bash
-bash 01-core/01-one-turn/curl.sh
 node 01-core/01-one-turn/sdk.mjs
+bash 01-core/01-one-turn/curl.sh     # the same over plain HTTP
 ```
 
-**Normally you would build:** a messages table, code that loads the conversation and sends all of
-it back on every call, and a provider client.
+To keep chat memory you would usually set up a messages table. Common SDKs can manage the
+history for you, but it still has to be backed by your own storage. Twigg has none of that on your
+side: it stores the chat behind the API. The code below sends only the new prompt, never the whole
+transcript. This is the core feature of Twigg.
 
-**Here:** create a chat once, then send only what just happened. The second prompt goes up on its
-own and the model still knows the number, because Twigg stores the first turn and puts it back.
-
-`curl.sh` is there to show the whole thing is plain HTTP. The SDK adds stream parsing, the tool
-loop and recovery from dropped connections, and nothing else you depend on.
-
-## Things to check
-
-- Each response carries `usage` and `cost`. A `cost` of `null` means settlement is pending, not
-  free; `twigg.runs.waitForSettlement(runId)` returns the final figure.
-- `idempotency_key` comes from the incoming message. Resend the same request with the same key and
-  you get the original answer back marked `replayed: true`, without being charged again.
-- `/history` returns the parts with their ordinals: prompt, reply, and later tool calls and
-  results. Ordinals are how the next step's manifest refers to history.
-- Run `npm run inspect -- <run_id>` on the second turn. With history this short, everything is
-  sent as written and there are no summaries.
+- `curl.sh` sends the same request twice with one `idempotency_key`. The second comes back with
+  the original `run_id` and `replayed: true`, and is not charged again.
+- `npm run inspect -- <run_id>` shows what the model was given for a turn.

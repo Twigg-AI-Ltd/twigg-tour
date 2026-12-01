@@ -63,6 +63,12 @@ dollar. Set `TOUR_MODEL` to use another.
 |---|---|
 | [3.1 `@twigg/cli`](03-config-as-code/) | Prompts and tools in the repo: plan, apply, resolve, history, rollback, and a CI workflow. |
 
+### Part 4: Playground
+
+| Step | What it shows |
+|---|---|
+| [4 Playground](04-playground/) | A multi-user chat app with no database: users, projects, per-user instructions, usage and deletion, all from namespaces. |
+
 ## The rules that save the most code
 
 1. **Never send the transcript.** One prompt, or the tool results answering the last turn.

@@ -8,7 +8,7 @@
 // It is a record of what happened, not a re-plan: running the same turn next week could choose
 // differently (more summaries exist, a policy changed), so this is the only honest answer to
 // "what did the model see?".
-import { fmt, money, twigg } from "./lib/tour.mjs";
+import { fmt, inputLine, money, twigg } from "./lib/tour.mjs";
 
 export async function inspectRun(runId, { raw = false } = {}) {
   const run = await twigg.runs.get(runId);
@@ -33,7 +33,7 @@ export async function inspectRun(runId, { raw = false } = {}) {
   if (run.usage) {
     const u = run.usage;
     console.log(
-      `  provider reported: ${u.input_tokens} in + ${u.cache_read_tokens ?? 0} cache read, ${u.output_tokens} out`,
+      `  provider reported: ${inputLine(u)}, out ${u.output_tokens}`,
     );
   }
 

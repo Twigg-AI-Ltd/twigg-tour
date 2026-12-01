@@ -28,3 +28,10 @@ namespaces:
       definitions:
         - $file: tools/list_files.json
         - $file: tools/read_file.json
+
+  # Part 4. The playground app's base persona. Users and projects beneath it can append their own
+  # instructions from inside the app (/instruct), which this file leaves unmanaged.
+  tour/app:
+    instructions:
+      mode: append
+      body: { $file: prompts/app.md }

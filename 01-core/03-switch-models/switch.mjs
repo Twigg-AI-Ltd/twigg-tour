@@ -1,7 +1,7 @@
 // One conversation, four providers. `model` is a field on each turn, not a property of the chat.
 // Override the line-up with MODELS=a,b,c (catalogue names from
 // https://api.twigg.ai/v1/catalogue/models.md).
-import { clip, heading, ns, turnLine, twigg } from "../../lib/tour.mjs";
+import { clip, heading, ns, received, sent, turnLine, twigg } from "../../lib/tour.mjs";
 
 const MODELS = (process.env.MODELS ?? "gpt-6-luna,claude-haiku-5-5,gemini-3.1-flash-lite,grok-4-3").split(",");
 
@@ -19,8 +19,9 @@ const results = [];
 for (const [i, prompt] of turns.entries()) {
   const model = MODELS[i % MODELS.length];
   heading(`turn ${i + 1} on ${model}`);
+  sent(prompt);
   const r = await chat.send(prompt, { model });
-  console.log(clip(r.text, 600));
+  received(clip(r.text, 600));
   console.log(turnLine(r, model));
   for (const w of r.warnings) console.log(`  warning (${w.source}) ${w.code}: ${w.message}`);
   results.push({ model, r });
