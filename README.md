@@ -75,17 +75,47 @@ step costs cents, except compaction (1.2), which runs on `claude-sonnet-5-5` and
 
 ## The rules that save the most code
 
-1. **Never send the transcript.** One prompt, or the tool results answering the last turn.
-2. **Structure chats with namespaces** built from your own ids (`app/<org>/<user>`). Listing,
-   configuration, usage and deletion all take a namespace prefix, so you rarely need to store a
-   chat id.
-3. **Address chats by your own id** (`external_id`) when a conversation already has one: a ticket,
-   a phone number, a job id. The first message creates the chat.
-4. **System prompts and tools belong in configuration**, not in every request.
-5. **One idempotency key per incoming message**, reused on retry. A retry then never runs or bills
-   a turn twice.
-6. **A namespace is not a permission.** One API key reaches every chat in the organisation; your
-   backend decides who may touch which namespace, and the key never goes to a browser.
+Below are a few tips for using Twigg that highlight the difference between Twigg and normal
+LLM APIs
+
+1. **Never send the transcript.**  Only send the prompt, or tool responses. Twigg keeps the 
+   hsitory server side and appends what you send for the next turn.
+2. **Send files and images with the turn, then forget them.** Attachments are stored with the
+   chat and come back from `/history`, so there is no file store to run.
+3. **Structure chats with namespaces** you can build these from your own ids (`app/<org>/<user>`). Listing,
+   configuration, usage and deletion all take a namespace prefix, so you rarely need to store the raw ids
+   or structure chats outside of Twigg.
+4. **Address chats by your own id** (`external_id`) when a conversation has a natural ID (a ticket,
+   a phone number, a job id) you can use this instead of Twiggs internal IDs
+5. **System prompts and tools belong in configuration**. These can be set per namespace on Twigg. You don't
+   have to store these yourself. The can be uploaded and updated via the dashboard or CLI.
+7. **A namespace is not a permission.** One API key reaches every chat in the organisation; your
+   backend decides who may touch which namespace, this is stull the developers respondsibility.
+
+## Limits
+
+Some current limitations, these will be removed when / if they are implemented:
+
+- **Compaction runs on a fixed OpenAI model** (`gpt-5-6-luna`), whatever model the turn uses.
+  If your data must stay with one provider, use `history_mode: drop_oldest`, which omits old
+  history instead of summarising it and makes no extra calls. (**Custom compaction models are in progress**)
+- **Summaries are lossy.** A fact that must survive word for word belongs in an anchored part
+  (`anchor_parts` in a retention policy) or in the instructions, not in the hope that a summary
+  keeps it.
+- **Compaction is billed** as its own runs, and the turn after a compaction misses the
+  provider's prompt cache once, because the start of the prompt changed. Often, letting
+  Twigg leverage the providers cache is cheaper that setting an atrifically small context
+  window to trigger compaction.
+- **One API key currently reaches the whole organisation.** If you plan to use twigg for multiple
+  projects, make a new account. (**Scoping api keys to namespaces feature is in progress**)
+- **One turn at a time per chat.** A second submission while one runs gets `409 chat_busy` with
+  `Retry-After`. This is intentional. If you want queued messeges, its something you implement yourself.
+- **Usage reports lag a few minutes.** A turn's own cost is on its `done` event, but querying it from the
+  dashboard or usage endpoint lags. 
+- **Configuration has no wildcards.** It applies to a namespace and everything beneath it, so the
+  order of path segments decides what can share configuration (see 2.1).
+- **Twigg never runs a tool.** Your code does; Twigg stores the calls and results. This is intentional, 
+   Twigg runs the context layer so you can focus on buildign the tools!
 
 ## Reference
 
