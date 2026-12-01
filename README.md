@@ -1,21 +1,22 @@
 # Twigg tour
 
-A hands-on look at [Twigg](https://twigg.ai): what it does, how it works, and how to check that it
-does what it says. Every step is a short script you can read in a minute and run against your own
-account.
+A look at [Twigg](https://twigg.ai). What it does, and how to use it. 
+Every step is a short script you can read and run, showing different
+features adn teh utility of them.
 
-## What Twigg is, in one paragraph
+## What Twigg is
 
 Twigg is a hosted context store and context engine for LLM calls. You create a chat, then send
 each turn's **new** input and the model to use. Twigg stores every part of the conversation
 (prompts, replies, tool calls and results, files, summaries), builds the request for the model's
 context window, summarises old history when it no longer fits, translates the call for the
 provider, and records what each turn sent and cost. Your app keeps the agent loop and runs the
-tools. Twigg never executes a tool.
+tools. Twigg is designed to simplify the process of building and hosting agents and chatbots,
+by putting the repetative parts behind the API.
 
 ## How to check it
 
-Every model call Twigg makes has a **manifest**, written when the run completes: which parts of
+Every model call Twigg makes has a **manifest**, written when the run completes. It shows which parts of
 the history were sent as written, which were replaced by which summary, which versions of the
 instructions, tools, budget and retention policy were in force, and what was translated or
 dropped on the way to the provider. Every step below ends by pointing you at one:
