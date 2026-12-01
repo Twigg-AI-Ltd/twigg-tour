@@ -34,12 +34,16 @@ export TWIGG_API_KEY=tw_...
 npm run setup            # apply twigg.config.yaml to the tour/ namespace (shows a plan, asks first)
 ```
 
+To go straight to something you can play with, run `node 04-playground/app.mjs`: a multi-user
+chat app built on nothing but namespaces. The numbered steps explain the pieces.
+
 Everything the tour creates lives under the `tour/` namespace. `npm run cleanup` deletes all of
 it: two calls, one for the chats and one for the configuration.
 
 The default model is `gpt-6-luna`, the cheapest capable one in the
-[catalogue](https://api.twigg.ai/v1/catalogue/models.md). The whole tour costs well under a
-dollar. Set `TOUR_MODEL` to use another.
+[catalogue](https://api.twigg.ai/v1/catalogue/models.md). Set `TOUR_MODEL` to use another. Every
+step costs cents, except compaction (1.2), which runs on `claude-sonnet-5-5` and costs about $1;
+`COMPACTION_MODEL=gpt-6-luna` brings it to a few cents.
 
 ## The tour
 
