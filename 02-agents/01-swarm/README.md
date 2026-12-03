@@ -7,6 +7,9 @@ node 02-agents/01-swarm/swarm.mjs --report <id>     # cost per agent
 node 02-agents/01-swarm/swarm.mjs --cleanup <id>    # deletes the run's chats
 ```
 
+`--crash-after` simulates a crash, so the first command exits with status 1 on purpose. It prints
+the run id to resume with.
+
 A multi-agent run usually needs a table mapping run → agent → conversation, plus checkpoints to
 resume after a crash. Here the run id is the only state. An orchestrator delegates a review of
 `sample/` to three reviewer agents, each its own chat:

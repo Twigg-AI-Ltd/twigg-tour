@@ -5,6 +5,9 @@ node 01-core/02-compaction/compaction.mjs                              # claude-
 COMPACTION_MODEL=gpt-6-luna node 01-core/02-compaction/compaction.mjs  # a few cents
 ```
 
+`COMPACTION_MODEL` picks the model the chat runs on. The summaries are written by Twigg's own
+compaction model, whatever the chat uses.
+
 When a conversation outgrows the context window you would usually count tokens per provider, trim
 or summarise old messages, and stitch the summary back into the request. Twigg does this behind
 the API. `tour/compaction` caps history at 200k tokens (`twigg.config.yaml`). Each turn sends
